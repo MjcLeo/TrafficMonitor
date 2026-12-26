@@ -22,6 +22,8 @@ public:
     void SetPluginDisplayItem(const StringSet& plugin_item);
     const StringSet& GetPluginDisplayItem() const;
 
+    CString m_profile_title;
+
     // 对话框数据
 #ifdef AFX_DESIGN_TIME
     enum { IDD = IDD_SELECT_ORDER_DIALOG };

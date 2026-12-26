@@ -2,6 +2,7 @@
 #pragma once
 #include "stdafx.h"
 #include "TaskbarItemOrderHelper.h"
+#include "TaskbarDisplayProfiles.h"
 
 struct Date
 {
@@ -293,6 +294,26 @@ struct TaskBarSettingData : public PublicSettingData
     CTaskbarItemOrderHelper item_order;
     DisplayItemSet display_item{ TDI_UP, TDI_DOWN };      //任务栏窗口显示的项目
     StringSet plugin_display_item;                  //任务窗口显示的插件项目
+
+    TaskbarDisplayProfiles display_profiles;
+    TaskbarDisplayProfile CurrentDisplayProfile() const
+    {
+        return { display_item.ToInt(), item_order.ToString(), plugin_display_item.ToString() };
+    }
+    void SetDisplayProfile(const TaskbarDisplayProfile& profile)
+    {
+        display_item.FromInt(profile.display_item);
+        item_order.FromString(profile.item_order);
+        plugin_display_item.FromString(profile.plugin_display_item);
+    }
+    void StoreActiveDisplayProfile() { display_profiles.StoreActive(CurrentDisplayProfile()); }
+    bool SelectDisplayProfile(int count, bool store_current = true, bool force = false)
+    {
+        auto current = CurrentDisplayProfile();
+        if (!display_profiles.Select(count, current, store_current, force)) return false;
+        SetDisplayProfile(current);
+        return true;
+    }
 
     bool show_taskbar_wnd_in_secondary_display{ false };    //是否在副显示器上显示任务栏窗口
     int secondary_display_index{};      //在第几个副显示器上显示任务栏窗口

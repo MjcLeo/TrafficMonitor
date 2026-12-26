@@ -73,6 +73,7 @@ END_MESSAGE_MAP()
 BOOL CSetItemOrderDlg::OnInitDialog()
 {
     CBaseDialog::OnInitDialog();
+    if (!m_profile_title.IsEmpty()) SetWindowText(m_profile_title);
 
     // TODO:  在此添加额外的初始化
     SetIcon(theApp.GetMenuIcon(IDI_ITEM), FALSE);		// 设置小图标

@@ -9,6 +9,7 @@
 #include "Test.h"
 #include "PluginManagerDlg.h"
 #include "SetItemOrderDlg.h"
+#include "DesktopTopology.h"
 #include "WindowsSettingHelper.h"
 #include "PluginInfoDlg.h"
 #include "WIC.h"
@@ -722,6 +723,7 @@ void CTrafficMonitorDlg::_OnOptions(int tab, CWnd* pParent)
     if (COptionsDlg::GetUniqueHandel(OPTION_DLG_NAME) == NULL)     //确保此时选项设置对话框已经关闭
     {
         optionsDlg.m_tab1_dlg.m_data = theApp.m_main_wnd_data;
+        theApp.m_taskbar_data.StoreActiveDisplayProfile();
         optionsDlg.m_tab2_dlg.m_data = theApp.m_taskbar_data;
         optionsDlg.m_tab3_dlg.m_data = theApp.m_general_data;
         optionsDlg.m_tab1_dlg.m_text_disable = m_skin.GetLayoutInfo().no_label;
@@ -753,6 +755,7 @@ void CTrafficMonitorDlg::ApplySettings(COptionsDlg& optionsDlg)
 
     theApp.m_main_wnd_data = optionsDlg.m_tab1_dlg.m_data;
     theApp.m_taskbar_data = optionsDlg.m_tab2_dlg.m_data;
+    theApp.m_taskbar_data.SelectDisplayProfile(DesktopTopology::CountIndependentDesktops(), false, true);
     theApp.m_general_data = optionsDlg.m_tab3_dlg.m_data;
     theApp.SendSettingsToPlugin();
 
@@ -1113,6 +1116,7 @@ BOOL CTrafficMonitorDlg::OnInitDialog()
     LoadHistoryTraffic();
 
     //设置1000毫秒触发的定时器
+    theApp.m_taskbar_data.SelectDisplayProfile(DesktopTopology::CountIndependentDesktops(), false, true);
     SetTimer(MAIN_TIMER, 1000, NULL);
 
     SetTimer(MONITOR_TIMER, theApp.m_general_data.monitor_time_span, NULL);
@@ -1589,6 +1593,14 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
     if (nIDEvent == MAIN_TIMER)
     {
         m_timer_cnt++;
+        if (theApp.m_taskbar_data.display_profiles.enabled && CBaseDialog::IsAllDialogClosed())
+        {
+            const int count = DesktopTopology::CountIndependentDesktops();
+            if (m_desktop_count_debouncer.Observe(count, GetTickCount64()))
+                RefreshDisplayProfile();
+        }
+        else
+            m_desktop_count_debouncer.Reset();
         if (m_first_start)      //这个if语句在程序启动后1秒执行
         {
             //将设置窗口置顶的处理放在这里是用于解决
@@ -2860,8 +2872,18 @@ afx_msg LRESULT CTrafficMonitorDlg::OnMonitorInfoUpdated(WPARAM wParam, LPARAM l
 }
 
 
+void CTrafficMonitorDlg::RefreshDisplayProfile()
+{
+    if (theApp.m_taskbar_data.SelectDisplayProfile(DesktopTopology::CountIndependentDesktops()))
+    {
+        if (IsTaskbarWndValid()) m_tBarDlg->WidthChanged();
+        theApp.SaveConfig();
+    }
+}
+
 LRESULT CTrafficMonitorDlg::OnDisplaychange(WPARAM wParam, LPARAM lParam)
 {
+    m_desktop_count_debouncer.Reset();
     GetScreenSize();
     CheckWindowPos(true);
     return 0;
@@ -2921,6 +2943,8 @@ void CTrafficMonitorDlg::OnDisplaySettings()
         theApp.m_taskbar_data.item_order.SetOrder(dlg.GetItemOrder());
         theApp.m_taskbar_data.display_item = dlg.GetDisplayItem();
         theApp.m_taskbar_data.plugin_display_item = dlg.GetPluginDisplayItem();
+        theApp.m_taskbar_data.StoreActiveDisplayProfile();
+        theApp.SaveConfig();
         //CloseTaskBarWnd();
         //OpenTaskBarWnd();
         if (IsTaskbarWndValid())

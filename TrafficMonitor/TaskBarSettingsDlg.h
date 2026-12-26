@@ -56,6 +56,10 @@ protected:
     CComboBox2 m_displays_combo;
 
     bool m_style_modified{};
+    void EditDisplayProfile(bool single);
+    afx_msg void OnSingleDisplaySettings();
+    afx_msg void OnMultiDisplaySettings();
+    afx_msg void OnAutoSwitchDisplayProfile();
 
 protected:
     void DrawStaticColor();

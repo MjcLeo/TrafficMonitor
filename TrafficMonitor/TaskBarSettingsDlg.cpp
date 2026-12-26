@@ -14,6 +14,7 @@
 #include "FileDialogEx.h"
 #include "Win11TaskbarSettingDlg.h"
 #include "TaskbarHelper.h"
+#include "DesktopTopology.h"
 
 // CTaskBarSettingsDlg 对话框
 
@@ -258,6 +259,9 @@ BEGIN_MESSAGE_MAP(CTaskBarSettingsDlg, CTabDlg)
     ON_CBN_SELCHANGE(IDC_MEMORY_DISPLAY_COMBO, &CTaskBarSettingsDlg::OnCbnSelchangeMemoryDisplayCombo)
     ON_BN_CLICKED(IDC_SHOW_DASHED_BOX, &CTaskBarSettingsDlg::OnBnClickedShowDashedBox)
     ON_BN_CLICKED(IDC_SET_ORDER_BUTTON, &CTaskBarSettingsDlg::OnBnClickedSetOrderButton)
+    ON_BN_CLICKED(IDC_SINGLE_DISPLAY_SETTINGS, &CTaskBarSettingsDlg::OnSingleDisplaySettings)
+    ON_BN_CLICKED(IDC_MULTI_DISPLAY_SETTINGS, &CTaskBarSettingsDlg::OnMultiDisplaySettings)
+    ON_BN_CLICKED(IDC_AUTO_SWITCH_DISPLAY_PROFILE, &CTaskBarSettingsDlg::OnAutoSwitchDisplayProfile)
     ON_EN_CHANGE(IDC_ITEM_SPACE_EDIT, &CTaskBarSettingsDlg::OnEnChangeItemSpaceEdit)
     ON_EN_CHANGE(IDC_VERTICAL_MARGIN_EDIT, &CTaskBarSettingsDlg::OnEnChangeVerticalMarginEdit)
     ON_BN_CLICKED(IDC_SHOW_NET_SPEED_FIGURE_CHECK, &CTaskBarSettingsDlg::OnBnClickedShowNetSpeedFigureCheck)
@@ -285,6 +289,7 @@ BOOL CTaskBarSettingsDlg::OnInitDialog()
     // TODO:  在此添加额外的初始化
 
     theApp.m_taskbar_default_style.LoadConfig();
+    CheckDlgButton(IDC_AUTO_SWITCH_DISPLAY_PROFILE, m_data.display_profiles.enabled);
 
     //初始化各控件状态
     SetDlgItemText(IDC_FONT_NAME_EDIT1, m_data.font.name);
@@ -858,9 +863,44 @@ void CTaskBarSettingsDlg::OnBnClickedSetOrderButton()
         m_data.item_order.SetOrder(dlg.GetItemOrder());
         m_data.display_item = dlg.GetDisplayItem();
         m_data.plugin_display_item = dlg.GetPluginDisplayItem();
+        m_data.StoreActiveDisplayProfile();
     }
 }
 
+
+void CTaskBarSettingsDlg::OnSingleDisplaySettings() { EditDisplayProfile(true); }
+void CTaskBarSettingsDlg::OnMultiDisplaySettings() { EditDisplayProfile(false); }
+
+void CTaskBarSettingsDlg::OnAutoSwitchDisplayProfile()
+{
+    m_data.StoreActiveDisplayProfile();
+    m_data.display_profiles.enabled = IsDlgButtonChecked(IDC_AUTO_SWITCH_DISPLAY_PROFILE) != 0;
+    m_data.SelectDisplayProfile(DesktopTopology::CountIndependentDesktops(), false, true);
+}
+
+void CTaskBarSettingsDlg::EditDisplayProfile(bool single)
+{
+    m_data.StoreActiveDisplayProfile();
+    auto& profile = single ? m_data.display_profiles.single : m_data.display_profiles.multi;
+    CSetItemOrderDlg dlg(this);
+    dlg.m_profile_title = CCommon::LoadText(single ? _T("TXT_SINGLE_DISPLAY_SETTINGS") : _T("TXT_MULTI_DISPLAY_SETTINGS"));
+    CTaskbarItemOrderHelper order;
+    order.Init();
+    order.FromString(profile.item_order);
+    DisplayItemSet displayed;
+    displayed.FromInt(profile.display_item);
+    StringSet plugins;
+    plugins.FromString(profile.plugin_display_item);
+    dlg.SetItemOrder(order.GetItemOrderConst());
+    dlg.SetDisplayItem(displayed);
+    dlg.SetPluginDisplayItem(plugins);
+    if (dlg.DoModal() == IDOK)
+    {
+        order.SetOrder(dlg.GetItemOrder());
+        profile = { dlg.GetDisplayItem().ToInt(), order.ToString(), dlg.GetPluginDisplayItem().ToString() };
+        if (m_data.display_profiles.active == (single ? 1 : 2)) m_data.SetDisplayProfile(profile);
+    }
+}
 
 void CTaskBarSettingsDlg::OnEnChangeItemSpaceEdit()
 {

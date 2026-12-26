@@ -1597,7 +1597,7 @@ void CTrafficMonitorDlg::OnTimer(UINT_PTR nIDEvent)
         {
             const int count = DesktopTopology::CountIndependentDesktops();
             if (m_desktop_count_debouncer.Observe(count, GetTickCount64()))
-                RefreshDisplayProfile();
+                RefreshDisplayProfile(count);
         }
         else
             m_desktop_count_debouncer.Reset();
@@ -2872,9 +2872,9 @@ afx_msg LRESULT CTrafficMonitorDlg::OnMonitorInfoUpdated(WPARAM wParam, LPARAM l
 }
 
 
-void CTrafficMonitorDlg::RefreshDisplayProfile()
+void CTrafficMonitorDlg::RefreshDisplayProfile(int count)
 {
-    if (theApp.m_taskbar_data.SelectDisplayProfile(DesktopTopology::CountIndependentDesktops()))
+    if (theApp.m_taskbar_data.SelectDisplayProfile(count))
     {
         if (IsTaskbarWndValid()) m_tBarDlg->WidthChanged();
         theApp.SaveConfig();

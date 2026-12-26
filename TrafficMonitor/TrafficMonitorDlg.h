@@ -148,7 +148,7 @@ protected:
     POINT CalculateWindowMoveOffset(CRect rect, bool screen_changed);  //计算当窗口处于屏幕区域外时，移动到屏幕区域需要移动的位置
     void CheckWindowPos(bool screen_changed = false);          //测试窗口的位置，如窗口的位置在屏幕外，则移动窗口使其全部都在屏幕内，并返回新位置
     DesktopCountDebouncer m_desktop_count_debouncer;
-    void RefreshDisplayProfile();
+    void RefreshDisplayProfile(int count);
     void GetScreenSize();           //获取屏幕的大小
 
     void AutoSelect();
